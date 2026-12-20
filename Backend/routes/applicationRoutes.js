@@ -1,5 +1,8 @@
+ 
 const express = require("express");
 const router = express.Router();
+
+const protect = require("../middleware/authMiddleware");
 
 const {
   createApplication,
@@ -9,6 +12,9 @@ const {
   deleteApplication,
   getDashboardStats,
 } = require("../controllers/applicationController");
+
+// All routes below require authentication
+router.use(protect);
 
 router.post("/", createApplication);
 router.get("/", getApplications);
