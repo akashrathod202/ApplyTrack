@@ -251,43 +251,190 @@ const deleteApplication = async (req, res) => {
 };
 
 // DASHBOARD STATISTICS
+// const getDashboardStats = async (req, res) => {
+//   try {
+//     const result = await Application.aggregate([
+//       {
+//         $match: {
+//           userId: new mongoose.Types.ObjectId(req.user.userId),
+//         },
+//       },
+//       {
+//         $group: {
+//           _id: "$status",
+//           count: { $sum: 1 },
+//         },
+//       },
+//     ]);
+
+//     const stats = {
+//       total: 0,
+//       Applied: 0,
+//       Interview: 0,
+//       Offered: 0,
+//       Rejected: 0,
+//     };
+
+//     result.forEach((item) => {
+//       stats[item._id] = item.count;
+//       stats.total += item.count;
+//     });
+
+//     return res.status(200).json({
+//       success: true,
+//       data: stats,
+//     });
+//   } catch (error) {
+//     return handleError(res, error);
+//   }
+// };
+
+
+
+// DASHBOARD ANALYTICS
 const getDashboardStats = async (req, res) => {
   try {
+    const userId = new mongoose.Types.ObjectId(req.user.userId);
+
+    // Calculate the date range for the last 6 calendar months.
+    const now = new Date();
+
+    const startDate = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)
+    );
+
+    const endDate = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)
+    );
+
+    // Fetch analytics using MongoDB aggregation.
     const result = await Application.aggregate([
       {
-        $match: {
-          userId: new mongoose.Types.ObjectId(req.user.userId),
-        },
+        $match: { userId },
       },
       {
-        $group: {
-          _id: "$status",
-          count: { $sum: 1 },
+        $facet: {
+          totalCount: [
+            { $count: "total" },
+          ],
+
+          statusCounts: [
+            {
+              $group: {
+                _id: "$status",
+                count: { $sum: 1 },
+              },
+            },
+          ],
+
+          monthlyTrend: [
+            {
+              $match: {
+                appliedDate: {
+                  $gte: startDate,
+                  $lt: endDate,
+                },
+              },
+            },
+            {
+              $group: {
+                _id: {
+                  $dateToString: {
+                    format: "%Y-%m",
+                    date: "$appliedDate",
+                    timezone: "UTC",
+                  },
+                },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { _id: 1 } },
+          ],
         },
       },
     ]);
 
+    const analytics = result[0];
+
+    // Preserve existing statistics fields.
     const stats = {
-      total: 0,
+      total: analytics.totalCount[0]?.total || 0,
       Applied: 0,
       Interview: 0,
       Offered: 0,
       Rejected: 0,
     };
 
-    result.forEach((item) => {
-      stats[item._id] = item.count;
-      stats.total += item.count;
+    analytics.statusCounts.forEach((item) => {
+      if (Object.prototype.hasOwnProperty.call(stats, item._id)) {
+        stats[item._id] = item.count;
+      }
     });
+
+    // Calculate percentage safely.
+    const calculateRate = (value) => {
+      if (stats.total === 0) return 0;
+
+      return Number(((value / stats.total) * 100).toFixed(1));
+    };
+
+    const rates = {
+      interviewRate: calculateRate(stats.Interview),
+      offerRate: calculateRate(stats.Offered),
+      rejectionRate: calculateRate(stats.Rejected),
+    };
+
+    // Convert monthly results into a lookup object.
+    const monthlyLookup = {};
+
+    analytics.monthlyTrend.forEach((item) => {
+      monthlyLookup[item._id] = item.count;
+    });
+
+    // Generate all 6 months, including months with zero applications.
+    const monthlyTrend = [];
+
+    for (let i = 0; i < 6; i++) {
+      const monthDate = new Date(
+        Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth() - 5 + i,
+          1
+        )
+      );
+
+      const monthKey = `${monthDate.getUTCFullYear()}-${String(
+        monthDate.getUTCMonth() + 1
+      ).padStart(2, "0")}`;
+
+      monthlyTrend.push({
+        month: monthKey,
+        count: monthlyLookup[monthKey] || 0,
+      });
+    }
+
+    // Prepare status distribution for charts.
+    const statusDistribution = [
+      { status: "Applied", count: stats.Applied },
+      { status: "Interview", count: stats.Interview },
+      { status: "Offered", count: stats.Offered },
+      { status: "Rejected", count: stats.Rejected },
+    ];
 
     return res.status(200).json({
       success: true,
-      data: stats,
+      data: {
+        ...stats,
+        rates,
+        monthlyTrend,
+        statusDistribution,
+      },
     });
   } catch (error) {
     return handleError(res, error);
   }
 };
+
 
 module.exports = {
   createApplication,
