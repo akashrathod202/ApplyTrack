@@ -1,8 +1,8 @@
-# ApplyTrack – Job Application Tracking Platform
+ # ApplyTrack – Job Application Tracking Platform
 
-ApplyTrack is a MERN stack application that helps job seekers keep track of their job applications in one place.
+ApplyTrack is a MERN stack application that helps job seekers manage their job applications in one place.
 
-Users can create an account, add job opportunities, update application details and statuses, and monitor their job search progress through a dashboard.
+Users can create an account, add job opportunities, update application details and statuses, and track their job search progress through a dashboard.
 
 ## Features
 
@@ -38,19 +38,19 @@ Users can create an account, add job opportunities, update application details a
 
 ## Project Architecture
 
-ApplyTrack uses a client-server architecture.
+ApplyTrack follows a client-server architecture with three main parts:
 
 1. **Frontend:** React handles the user interface, navigation, forms, and dashboard.
-2. **Backend:** Node.js and Express provide REST API endpoints for authentication and application management.
+2. **Backend:** Node.js and Express provide APIs for authentication and job application management.
 3. **Database:** MongoDB stores user accounts and job application records.
 
 ### Request Flow
 
-1. A user performs an action through the React frontend.
-2. Axios sends an HTTP request to the Express backend.
-3. Authentication middleware verifies protected requests.
-4. Controllers process the request and interact with MongoDB through Mongoose.
-5. The backend returns a response, and the frontend updates the interface.
+1. The user interacts with the React frontend.
+2. Axios sends requests to the Express backend.
+3. Authentication middleware checks protected requests.
+4. Controllers process requests and communicate with MongoDB through Mongoose.
+5. The backend sends responses to the frontend.
 
 ## Project Structure
 
@@ -102,9 +102,9 @@ cd Backend
 npm install
 ```
 
-Create a `.env` file inside the `Backend` directory. You can use `.env.example` as a reference.
+Create a `.env` file inside the `Backend` directory using `.env.example` as a reference.
 
-Add the following configuration:
+Add:
 
 ```env
 MONGO_URI=mongodb://127.0.0.1:27017/applytrack
@@ -113,15 +113,13 @@ PORT=5000
 
 ### 3. Start the backend
 
-From the `Backend` directory, run:
+From the Backend directory:
 
 ```bash
 node server.js
 ```
 
-The backend runs at:
-
-`http://localhost:5000`
+Backend URL: `http://localhost:5000`
 
 ### 4. Install and start the frontend
 
@@ -133,7 +131,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL displayed by Vite in your browser.
+Open the local URL displayed by Vite.
 
 ### API Base URL
 
@@ -141,48 +139,43 @@ Open the local URL displayed by Vite in your browser.
 
 ## Testing and Validation
 
-The following workflows were manually checked during development:
+The following workflows were manually tested:
 
-- User registration and successful navigation to the dashboard
+- User registration and navigation to the dashboard
 - Adding a job application
 - Updating an application's status
-- Verifying that the updated status remains after refreshing the page
-
-Other workflows to verify before submission:
-
-- Login and logout
-- Protected route access
-- Searching and filtering applications
-- Deleting an application
-- User profile management
-- Dashboard statistics and charts
+- Checking that the updated status remains after refreshing the page
 
 ### Frontend Build and Lint
 
-Run these commands from the `Frontend` directory:
+Run from the Frontend directory:
 
 ```bash
 npm run build
 npm run lint
 ```
 
-The production build completed successfully. Lint completed with warnings but no errors.
+The production build completed successfully. ESLint reported warnings but no errors.
 
-Automated backend tests are not currently configured. Backend and database workflows have been checked manually.
+Automated backend tests are not currently configured.
 
 ## Screenshots
 
 ### Landing Page
 
-![ApplyTrack Landing Page](Screenshots/landing.png)
+![Landing Page](Screenshots/landing.png)
+
+### Registration Page
+
+![Registration Page](Screenshots/registration.png)
 
 ### Dashboard
 
-![ApplyTrack Dashboard](Screenshots/dashboard.png)
+![Dashboard](Screenshots/dashboard.png)
 
 ### Applications
 
-![Applications List](Screenshots/applications.png)
+![Applications](Screenshots/applications.png)
 
 ### Application Details
 
@@ -191,12 +184,12 @@ Automated backend tests are not currently configured. Backend and database workf
 ## Future Improvements
 
 - Job recommendations based on skills and interests
-- Automated reminders for application follow-ups
+- Application follow-up reminders
 - Additional dashboard insights
 - Automated backend testing
 
 ## Development Tools and AI Assistance
 
-ChatGPT was used as a development assistant for understanding errors, troubleshooting frontend issues, reviewing project documentation, and planning application testing.
+ChatGPT was used during development to understand errors, troubleshoot frontend issues, review project documentation, and plan application testing.
 
-**Code0:** The Code0 VS Code extension has not yet been used. No Code0-assisted development tasks are claimed in this submission.
+**Code0:** The Code0 VS Code extension has not yet been used. No Code0-assisted development activities are claimed.
