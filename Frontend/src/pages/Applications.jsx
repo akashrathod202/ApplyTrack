@@ -20,7 +20,13 @@ const initialForm = {
   notes: "",
 };
 
-const statuses = ["Applied", "Interview", "Offered", "Rejected"];
+const statuses = [
+  "Applied",
+  "Assessment",
+  "Interview",
+  "Offered",
+  "Rejected",
+];
 
 const statusStyles = {
   Applied: "bg-blue-50 text-blue-700 ring-blue-200",
