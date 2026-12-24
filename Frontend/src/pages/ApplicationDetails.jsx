@@ -1,4 +1,5 @@
  
+
 // import { useCallback, useEffect, useState } from "react";
 // import { useNavigate, useParams } from "react-router-dom";
 
@@ -8,9 +9,10 @@
 //   deleteApplication,
 // } from "../services/applicationService";
 
-// /* -------------------------------------------------------------------------- */
-// /* Constants                                                                  */
-// /* -------------------------------------------------------------------------- */
+// import StatusCelebration from "../components/StatusCelebration";
+// import { getStatusCelebration } from "../utils/statusCelebration";
+
+// // Constants
 
 // const LIST_PATH = "/dashboard/applications";
 
@@ -30,8 +32,8 @@
 //   lg: "h-20 w-20 rounded-2xl text-2xl",
 // };
 
-// const STATUSES = ["Applied", "Interview", "Offered", "Rejected"];
-// const PROGRESS_STEPS = ["Applied", "Interview", "Offered"];
+// const STATUSES = ["Applied","Assessment", "Interview", "Offered", "Rejected"];
+// const PROGRESS_STEPS = ["Applied", "Assessment", "Interview", "Offered"];
 // const JOB_TYPES = ["Internship", "Full-time", "Part-time", "Contract"];
 
 // const STATUS_STYLES = {
@@ -43,6 +45,7 @@
 
 // const STATUS_DOTS = {
 //   Applied: "bg-blue-500",
+//   Assessment:"bg-orange-500",
 //   Interview: "bg-amber-500",
 //   Offered: "bg-emerald-500",
 //   Rejected: "bg-rose-500",
@@ -53,9 +56,7 @@
 
 // const labelClass = "text-sm font-medium text-slate-700";
 
-// /* -------------------------------------------------------------------------- */
-// /* Helpers                                                                    */
-// /* -------------------------------------------------------------------------- */
+// // Helper functions
 
 // const getInitials = (name = "") =>
 //   name
@@ -120,7 +121,6 @@
 //   if (!value) return "Not available";
 
 //   const date = new Date(value);
-
 //   if (Number.isNaN(date.getTime())) return "Not available";
 
 //   const days = Math.floor((Date.now() - date.getTime()) / 86400000);
@@ -143,13 +143,10 @@
 //   notes: application.notes || "",
 // });
 
-// /* -------------------------------------------------------------------------- */
-// /* Company logo                                                               */
-// /* -------------------------------------------------------------------------- */
+// // Company Logo
 
 // function CompanyLogo({ company, website, size = "md" }) {
 //   const [failed, setFailed] = useState(false);
-
 //   const domain = getCompanyDomain(website, company);
 
 //   useEffect(() => {
@@ -189,9 +186,7 @@
 //   );
 // }
 
-// /* -------------------------------------------------------------------------- */
-// /* Small components                                                           */
-// /* -------------------------------------------------------------------------- */
+// // Small components
 
 // function StatusBadge({ status }) {
 //   return (
@@ -335,9 +330,7 @@
 //   );
 // }
 
-// /* -------------------------------------------------------------------------- */
-// /* Application details page                                                   */
-// /* -------------------------------------------------------------------------- */
+// // Application details page
 
 // function ApplicationDetails() {
 //   const { id } = useParams();
@@ -348,6 +341,9 @@
 //   const [error, setError] = useState("");
 //   const [message, setMessage] = useState("");
 
+//   // NEW: Celebration popup state
+//   const [celebration, setCelebration] = useState(null);
+
 //   const [editing, setEditing] = useState(false);
 //   const [formData, setFormData] = useState(normalizeApplication({}));
 //   const [formError, setFormError] = useState("");
@@ -355,7 +351,7 @@
 //   const [statusUpdating, setStatusUpdating] = useState(false);
 //   const [deleting, setDeleting] = useState(false);
 
-//   /* Load application */
+//   // Load application
 
 //   const fetchApplication = useCallback(
 //     async ({ silent = false } = {}) => {
@@ -366,7 +362,6 @@
 
 //         const response = await getApplications();
 
-//         // Support both common API response formats.
 //         const applications = Array.isArray(response)
 //           ? response
 //           : Array.isArray(response.data)
@@ -400,7 +395,7 @@
 //     fetchApplication();
 //   }, [fetchApplication]);
 
-//   /* Success message timeout */
+//   // Success message timeout
 
 //   useEffect(() => {
 //     if (!message) return undefined;
@@ -410,7 +405,7 @@
 //     return () => clearTimeout(timer);
 //   }, [message]);
 
-//   /* Edit modal helpers */
+//   // Edit modal helpers
 
 //   const closeModal = useCallback(() => {
 //     setEditing(false);
@@ -429,7 +424,6 @@
 //     const previousOverflow = document.body.style.overflow;
 
 //     document.body.style.overflow = "hidden";
-
 //     window.addEventListener("keydown", onKeyDown);
 
 //     return () => {
@@ -438,7 +432,7 @@
 //     };
 //   }, [editing, saving, closeModal]);
 
-//   /* Handlers */
+//   // Open edit modal
 
 //   const openEdit = () => {
 //     setFormData(normalizeApplication(application));
@@ -446,6 +440,8 @@
 //     setMessage("");
 //     setEditing(true);
 //   };
+
+//   // Handle form changes
 
 //   const handleChange = (e) => {
 //     const { name, value } = e.target;
@@ -455,6 +451,8 @@
 //       [name]: value,
 //     }));
 //   };
+
+//   // Update application using edit form
 
 //   const handleUpdate = async (e) => {
 //     e.preventDefault();
@@ -468,7 +466,10 @@
 //       setSaving(true);
 //       setFormError("");
 
-//       await updateApplication(id, {
+//       // NEW: Store status before updating
+//       const previousStatus = application.status;
+
+//       const response = await updateApplication(id, {
 //         ...formData,
 //         company: formData.company.trim(),
 //         companyWebsite: formData.companyWebsite.trim(),
@@ -478,6 +479,11 @@
 //       closeModal();
 
 //       setMessage("Application updated.");
+
+//       // NEW: Trigger celebration popup
+//       setCelebration(
+//         getStatusCelebration(previousStatus, response)
+//       );
 
 //       await fetchApplication({ silent: true });
 //     } catch (err) {
@@ -492,6 +498,8 @@
 //     }
 //   };
 
+//   // Update application using quick status dropdown
+
 //   const handleStatusChange = async (e) => {
 //     const status = e.target.value;
 
@@ -501,12 +509,20 @@
 //       setStatusUpdating(true);
 //       setError("");
 
-//       await updateApplication(id, {
+//       // NEW: Store status before updating
+//       const previousStatus = application.status;
+
+//       const response = await updateApplication(id, {
 //         ...normalizeApplication(application),
 //         status,
 //       });
 
 //       setMessage(`Status changed to ${status}.`);
+
+//       // NEW: Trigger celebration popup
+//       setCelebration(
+//         getStatusCelebration(previousStatus, response)
+//       );
 
 //       await fetchApplication({ silent: true });
 //     } catch (err) {
@@ -520,6 +536,8 @@
 //       setStatusUpdating(false);
 //     }
 //   };
+
+//   // Delete application
 
 //   const handleDelete = async () => {
 //     const confirmed = window.confirm(
@@ -547,7 +565,7 @@
 //     }
 //   };
 
-//   /* Loading state */
+//   // Loading state
 
 //   if (loading) {
 //     return (
@@ -569,7 +587,7 @@
 //     );
 //   }
 
-//   /* Not found state */
+//   // Not found state
 
 //   if (!application) {
 //     return (
@@ -606,7 +624,18 @@
 
 //   return (
 //     <div className="space-y-6">
+
+//       {/* NEW: Celebration popup */}
+
+//       {celebration && (
+//         <StatusCelebration
+//           celebration={celebration}
+//           onClose={() => setCelebration(null)}
+//         />
+//       )}
+
 //       {/* Back link */}
+
 //       <button
 //         type="button"
 //         onClick={() => navigate(LIST_PATH)}
@@ -629,6 +658,7 @@
 //       )}
 
 //       {/* Header */}
+
 //       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
 //         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
 //           <div className="flex items-start gap-5">
@@ -724,7 +754,9 @@
 //       </section>
 
 //       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
 //         {/* Main column */}
+
 //         <div className="space-y-6 lg:col-span-2">
 //           <Card
 //             title="Application progress"
@@ -754,6 +786,7 @@
 //         </div>
 
 //         {/* Side column */}
+
 //         <div className="space-y-6">
 //           <Card title="Details">
 //             <dl className="-my-3 divide-y divide-slate-100">
@@ -821,6 +854,7 @@
 //       </div>
 
 //       {/* Edit modal */}
+
 //       {editing && (
 //         <div
 //           className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4"
@@ -872,6 +906,7 @@
 
 //             <form onSubmit={handleUpdate} className="space-y-6">
 //               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
 //                 <div>
 //                   <label htmlFor="company" className={labelClass}>
 //                     Company name *
@@ -1045,7 +1080,7 @@
 // }
 
 // export default ApplicationDetails;
- 
+
 
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -1079,12 +1114,25 @@ const SIZES = {
   lg: "h-20 w-20 rounded-2xl text-2xl",
 };
 
-const STATUSES = ["Applied", "Interview", "Offered", "Rejected"];
-const PROGRESS_STEPS = ["Applied", "Interview", "Offered"];
-const JOB_TYPES = ["Internship", "Full-time", "Part-time", "Contract"];
+const PROGRESS_STEPS = [
+  "Applied",
+  "Assessment",
+  "Interview",
+  "Offered",
+];
+
+const STATUSES = [...PROGRESS_STEPS, "Rejected"];
+
+const JOB_TYPES = [
+  "Internship",
+  "Full-time",
+  "Part-time",
+  "Contract",
+];
 
 const STATUS_STYLES = {
   Applied: "bg-blue-50 text-blue-700 ring-blue-200",
+  Assessment: "bg-orange-50 text-orange-700 ring-orange-200",
   Interview: "bg-amber-50 text-amber-700 ring-amber-200",
   Offered: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   Rejected: "bg-rose-50 text-rose-700 ring-rose-200",
@@ -1092,6 +1140,7 @@ const STATUS_STYLES = {
 
 const STATUS_DOTS = {
   Applied: "bg-blue-500",
+  Assessment: "bg-orange-500",
   Interview: "bg-amber-500",
   Offered: "bg-emerald-500",
   Rejected: "bg-rose-500",
@@ -1113,13 +1162,18 @@ const getInitials = (name = "") =>
     .join("") || "?";
 
 const hashString = (value = "") =>
-  [...value].reduce((total, char) => total + char.charCodeAt(0), 0);
+  [...value].reduce(
+    (total, char) => total + char.charCodeAt(0),
+    0
+  );
 
 const getCompanyDomain = (website, company = "") => {
   if (website?.trim()) {
     try {
       const url = new URL(
-        website.startsWith("http") ? website : `https://${website}`
+        website.startsWith("http")
+          ? website
+          : `https://${website}`
       );
 
       return url.hostname.replace(/^www\./, "");
@@ -1144,7 +1198,9 @@ const formatDate = (value) => {
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) return "Not available";
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
 
   return date.toLocaleDateString("en-IN", {
     day: "numeric",
@@ -1167,9 +1223,14 @@ const daysAgo = (value) => {
   if (!value) return "Not available";
 
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not available";
 
-  const days = Math.floor((Date.now() - date.getTime()) / 86400000);
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  const days = Math.floor(
+    (Date.now() - date.getTime()) / 86400000
+  );
 
   if (days <= 0) return "Today";
   if (days === 1) return "1 day ago";
@@ -1193,6 +1254,7 @@ const normalizeApplication = (application) => ({
 
 function CompanyLogo({ company, website, size = "md" }) {
   const [failed, setFailed] = useState(false);
+
   const domain = getCompanyDomain(website, company);
 
   useEffect(() => {
@@ -1205,7 +1267,9 @@ function CompanyLogo({ company, website, size = "md" }) {
     return (
       <div
         className={`${base} flex items-center justify-center font-bold ${
-          AVATAR_COLORS[hashString(company) % AVATAR_COLORS.length]
+          AVATAR_COLORS[
+            hashString(company) % AVATAR_COLORS.length
+          ]
         }`}
         aria-hidden="true"
       >
@@ -1225,14 +1289,16 @@ function CompanyLogo({ company, website, size = "md" }) {
         className="h-full w-full object-contain"
         onError={() => setFailed(true)}
         onLoad={(e) => {
-          if (e.currentTarget.naturalWidth < 32) setFailed(true);
+          if (e.currentTarget.naturalWidth < 32) {
+            setFailed(true);
+          }
         }}
       />
     </div>
   );
 }
 
-// Small components
+// Status Badge
 
 function StatusBadge({ status }) {
   return (
@@ -1247,12 +1313,20 @@ function StatusBadge({ status }) {
           STATUS_DOTS[status] || "bg-slate-400"
         }`}
       />
+
       {status}
     </span>
   );
 }
 
-function Card({ title, description, children, className = "" }) {
+// Reusable Card
+
+function Card({
+  title,
+  description,
+  children,
+  className = "",
+}) {
   return (
     <section
       className={`rounded-2xl border border-slate-200 bg-white p-6 shadow-sm ${className}`}
@@ -1276,10 +1350,14 @@ function Card({ title, description, children, className = "" }) {
   );
 }
 
+// Detail Row
+
 function DetailRow({ label, children }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="text-sm text-slate-500">{label}</dt>
+      <dt className="text-sm text-slate-500">
+        {label}
+      </dt>
 
       <dd className="text-right text-sm font-medium text-slate-900">
         {children}
@@ -1287,6 +1365,8 @@ function DetailRow({ label, children }) {
     </div>
   );
 }
+
+// Alert Component
 
 function Alert({ type, children, onClose }) {
   const styles =
@@ -1313,6 +1393,8 @@ function Alert({ type, children, onClose }) {
   );
 }
 
+// Application Progress Tracker
+
 function ProgressTracker({ status }) {
   if (status === "Rejected") {
     return (
@@ -1322,7 +1404,8 @@ function ProgressTracker({ status }) {
         </p>
 
         <p className="mt-1 text-sm text-rose-600">
-          It is no longer active. Change the status above if that is a mistake.
+          It is no longer active. Change the status above
+          if that is a mistake.
         </p>
       </div>
     );
@@ -1330,8 +1413,21 @@ function ProgressTracker({ status }) {
 
   const currentIndex = PROGRESS_STEPS.indexOf(status);
 
+  // Handle unknown or invalid statuses
+  if (currentIndex === -1) {
+    return (
+      <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+        Unknown application status. Select a valid status
+        above.
+      </p>
+    );
+  }
+
   return (
-    <ol className="flex items-start" aria-label="Application progress">
+    <ol
+      className="flex items-start"
+      aria-label="Application progress"
+    >
       {PROGRESS_STEPS.map((step, index) => {
         const reached = index <= currentIndex;
         const current = index === currentIndex;
@@ -1340,12 +1436,14 @@ function ProgressTracker({ status }) {
           <li
             key={step}
             aria-current={current ? "step" : undefined}
-            className="relative flex flex-1 flex-col items-center"
+            className="relative flex min-w-0 flex-1 flex-col items-center"
           >
             {index !== 0 && (
               <span
                 className={`absolute right-1/2 top-[17px] h-0.5 w-full ${
-                  reached ? "bg-indigo-600" : "bg-slate-200"
+                  reached
+                    ? "bg-indigo-600"
+                    : "bg-slate-200"
                 }`}
               />
             )}
@@ -1361,7 +1459,7 @@ function ProgressTracker({ status }) {
             </span>
 
             <span
-              className={`mt-3 text-sm ${
+              className={`mt-3 w-full break-words px-0.5 text-center text-xs sm:text-sm ${
                 reached
                   ? "font-semibold text-slate-900"
                   : "text-slate-400"
@@ -1376,7 +1474,7 @@ function ProgressTracker({ status }) {
   );
 }
 
-// Application details page
+// Main Application Details Page
 
 function ApplicationDetails() {
   const { id } = useParams();
@@ -1387,76 +1485,89 @@ function ApplicationDetails() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  // NEW: Celebration popup state
+  // Celebration popup state
   const [celebration, setCelebration] = useState(null);
 
+  // Edit form state
   const [editing, setEditing] = useState(false);
-  const [formData, setFormData] = useState(normalizeApplication({}));
+
+  const [formData, setFormData] = useState(
+    normalizeApplication({})
+  );
+
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [statusUpdating, setStatusUpdating] = useState(false);
+
+  const [statusUpdating, setStatusUpdating] =
+    useState(false);
+
   const [deleting, setDeleting] = useState(false);
 
-  // Load application
+  // Prevent conflicting operations
+  const isMutating = saving || statusUpdating || deleting;
 
-  const fetchApplication = useCallback(
-    async ({ silent = false } = {}) => {
-      try {
-        if (!silent) setLoading(true);
+  // Load Application
 
-        setError("");
+  const fetchApplication = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-        const response = await getApplications();
+      const response = await getApplications();
 
-        const applications = Array.isArray(response)
-          ? response
-          : Array.isArray(response.data)
-            ? response.data
-            : [];
+      const applications = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.data)
+          ? response.data
+          : [];
 
-        const found = applications.find((item) => item._id === id);
+      const found = applications.find(
+        (item) => item._id === id
+      );
 
-        if (!found) {
-          setApplication(null);
-          setError("Application not found.");
-          return;
-        }
-
-        setApplication(found);
-      } catch (err) {
-        console.error(err);
-
-        setError(
-          err.response?.data?.message ||
-            "Unable to load application details."
-        );
-      } finally {
-        setLoading(false);
+      if (!found) {
+        setApplication(null);
+        setError("Application not found.");
+        return;
       }
-    },
-    [id]
-  );
+
+      setApplication(found);
+    } catch (err) {
+      console.error(err);
+
+      setError(
+        err.response?.data?.message ||
+          "Unable to load application details."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
 
   useEffect(() => {
     fetchApplication();
   }, [fetchApplication]);
 
-  // Success message timeout
+  // Automatically dismiss success messages
 
   useEffect(() => {
     if (!message) return undefined;
 
-    const timer = setTimeout(() => setMessage(""), 4000);
+    const timer = setTimeout(() => {
+      setMessage("");
+    }, 4000);
 
     return () => clearTimeout(timer);
   }, [message]);
 
-  // Edit modal helpers
+  // Close Edit Modal
 
   const closeModal = useCallback(() => {
     setEditing(false);
     setFormError("");
   }, []);
+
+  // Handle Escape key and body scrolling
 
   useEffect(() => {
     if (!editing) return undefined;
@@ -1467,27 +1578,35 @@ function ApplicationDetails() {
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
+    const previousOverflow =
+      document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
+
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
+
+      window.removeEventListener(
+        "keydown",
+        onKeyDown
+      );
     };
   }, [editing, saving, closeModal]);
 
-  // Open edit modal
+  // Open Edit Modal
 
   const openEdit = () => {
+    if (!application || isMutating) return;
+
     setFormData(normalizeApplication(application));
     setFormError("");
     setMessage("");
     setEditing(true);
   };
 
-  // Handle form changes
+  // Handle Form Changes
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -1498,13 +1617,50 @@ function ApplicationDetails() {
     }));
   };
 
-  // Update application using edit form
+  // Update local state using the server response
+
+  const applyUpdatedApplication = (
+    previousStatus,
+    response
+  ) => {
+    if (
+      !response?.success ||
+      response.data?._id !== id
+    ) {
+      throw new Error(
+        "The API did not return the updated application."
+      );
+    }
+
+    setApplication(response.data);
+
+    setCelebration(
+      getStatusCelebration(previousStatus, response)
+    );
+  };
+
+  // Update Application Through Edit Form
 
   const handleUpdate = async (e) => {
     e.preventDefault();
 
-    if (!formData.company.trim() || !formData.role.trim()) {
-      setFormError("Company name and job role are required.");
+    if (!application || isMutating) return;
+
+    if (
+      !formData.company.trim() ||
+      !formData.role.trim()
+    ) {
+      setFormError(
+        "Company name and job role are required."
+      );
+
+      return;
+    }
+
+    // Validate application status
+
+    if (!STATUSES.includes(formData.status)) {
+      setFormError("Invalid application status.");
       return;
     }
 
@@ -1512,7 +1668,6 @@ function ApplicationDetails() {
       setSaving(true);
       setFormError("");
 
-      // NEW: Store status before updating
       const previousStatus = application.status;
 
       const response = await updateApplication(id, {
@@ -1522,16 +1677,16 @@ function ApplicationDetails() {
         role: formData.role.trim(),
       });
 
+      // Use the updated application returned by the API
+
+      applyUpdatedApplication(
+        previousStatus,
+        response
+      );
+
       closeModal();
 
       setMessage("Application updated.");
-
-      // NEW: Trigger celebration popup
-      setCelebration(
-        getStatusCelebration(previousStatus, response)
-      );
-
-      await fetchApplication({ silent: true });
     } catch (err) {
       console.error(err);
 
@@ -1544,33 +1699,49 @@ function ApplicationDetails() {
     }
   };
 
-  // Update application using quick status dropdown
+  // Quick Status Update
 
   const handleStatusChange = async (e) => {
     const status = e.target.value;
 
+    if (!application || isMutating || editing) {
+      return;
+    }
+
+    // Avoid unnecessary API calls
+
     if (status === application.status) return;
+
+    // Validate status
+
+    if (!STATUSES.includes(status)) {
+      setError("Invalid application status.");
+      return;
+    }
 
     try {
       setStatusUpdating(true);
       setError("");
+      setMessage("");
 
-      // NEW: Store status before updating
       const previousStatus = application.status;
 
+      // Send only the field that has changed
+
       const response = await updateApplication(id, {
-        ...normalizeApplication(application),
         status,
       });
 
-      setMessage(`Status changed to ${status}.`);
+      // Update React state from the server response
 
-      // NEW: Trigger celebration popup
-      setCelebration(
-        getStatusCelebration(previousStatus, response)
+      applyUpdatedApplication(
+        previousStatus,
+        response
       );
 
-      await fetchApplication({ silent: true });
+      setMessage(
+        `Status changed to ${response.data.status}.`
+      );
     } catch (err) {
       console.error(err);
 
@@ -1583,9 +1754,13 @@ function ApplicationDetails() {
     }
   };
 
-  // Delete application
+  // Delete Application
 
   const handleDelete = async () => {
+    if (!application || isMutating || editing) {
+      return;
+    }
+
     const confirmed = window.confirm(
       `Delete your application to ${application.company}? This can't be undone.`
     );
@@ -1598,7 +1773,9 @@ function ApplicationDetails() {
 
       await deleteApplication(id);
 
-      navigate(LIST_PATH, { replace: true });
+      navigate(LIST_PATH, {
+        replace: true,
+      });
     } catch (err) {
       console.error(err);
 
@@ -1611,7 +1788,7 @@ function ApplicationDetails() {
     }
   };
 
-  // Loading state
+  // Loading State
 
   if (loading) {
     return (
@@ -1633,7 +1810,7 @@ function ApplicationDetails() {
     );
   }
 
-  // Not found state
+  // Application Not Found
 
   if (!application) {
     return (
@@ -1643,7 +1820,8 @@ function ApplicationDetails() {
         </h1>
 
         <p className="mt-2 text-sm text-slate-500">
-          {error || "This application may have been deleted."}
+          {error ||
+            "This application may have been deleted."}
         </p>
 
         <button
@@ -1671,7 +1849,7 @@ function ApplicationDetails() {
   return (
     <div className="space-y-6">
 
-      {/* NEW: Celebration popup */}
+      {/* Celebration Popup */}
 
       {celebration && (
         <StatusCelebration
@@ -1680,7 +1858,7 @@ function ApplicationDetails() {
         />
       )}
 
-      {/* Back link */}
+      {/* Back Button */}
 
       <button
         type="button"
@@ -1691,22 +1869,31 @@ function ApplicationDetails() {
         Back to applications
       </button>
 
+      {/* Success and Error Alerts */}
+
       {message && (
-        <Alert type="success" onClose={() => setMessage("")}>
+        <Alert
+          type="success"
+          onClose={() => setMessage("")}
+        >
           {message}
         </Alert>
       )}
 
       {error && (
-        <Alert type="error" onClose={() => setError("")}>
+        <Alert
+          type="error"
+          onClose={() => setError("")}
+        >
           {error}
         </Alert>
       )}
 
-      {/* Header */}
+      {/* Application Header */}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+
           <div className="flex items-start gap-5">
             <CompanyLogo
               size="lg"
@@ -1721,20 +1908,27 @@ function ApplicationDetails() {
 
               <p className="mt-1 text-base text-slate-600">
                 {application.company}
+
                 {application.location
                   ? ` · ${application.location}`
                   : ""}
               </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <StatusBadge status={application.status} />
+
+                <StatusBadge
+                  status={application.status}
+                />
 
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600">
                   {application.jobType}
                 </span>
+
               </div>
             </div>
           </div>
+
+          {/* Status Dropdown and Edit Button */}
 
           <div className="flex flex-wrap items-end gap-3">
             <div>
@@ -1747,13 +1941,27 @@ function ApplicationDetails() {
 
               <select
                 id="quick-status"
-                value={application.status}
+                value={application.status || ""}
                 onChange={handleStatusChange}
-                disabled={statusUpdating}
+                disabled={isMutating || editing}
                 className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:opacity-60"
               >
+                {!STATUSES.includes(
+                  application.status
+                ) && (
+                  <option
+                    value={application.status || ""}
+                    disabled
+                  >
+                    Unknown status
+                  </option>
+                )}
+
                 {STATUSES.map((status) => (
-                  <option key={status} value={status}>
+                  <option
+                    key={status}
+                    value={status}
+                  >
                     {status}
                   </option>
                 ))}
@@ -1763,16 +1971,22 @@ function ApplicationDetails() {
             <button
               type="button"
               onClick={openEdit}
-              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              disabled={isMutating || editing}
+              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
               Edit application
             </button>
           </div>
         </div>
 
+        {/* Application Dates */}
+
         <dl className="mt-8 grid grid-cols-1 gap-6 border-t border-slate-100 pt-6 sm:grid-cols-3">
+
           <div>
-            <dt className="text-sm text-slate-500">Applied on</dt>
+            <dt className="text-sm text-slate-500">
+              Applied on
+            </dt>
 
             <dd className="mt-1 text-base font-semibold text-slate-900">
               {formatDate(application.appliedDate)}
@@ -1790,25 +2004,33 @@ function ApplicationDetails() {
           </div>
 
           <div>
-            <dt className="text-sm text-slate-500">Last updated</dt>
+            <dt className="text-sm text-slate-500">
+              Last updated
+            </dt>
 
             <dd className="mt-1 text-base font-semibold text-slate-900">
               {formatDate(application.updatedAt)}
             </dd>
           </div>
+
         </dl>
       </section>
 
+      {/* Main Content */}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
 
-        {/* Main column */}
+        {/* Main Column */}
 
         <div className="space-y-6 lg:col-span-2">
+
           <Card
             title="Application progress"
             description="Where this application stands right now."
           >
-            <ProgressTracker status={application.status} />
+            <ProgressTracker
+              status={application.status}
+            />
           </Card>
 
           <Card
@@ -1816,26 +2038,31 @@ function ApplicationDetails() {
             description="Your private notes for this role."
           >
             <p className="whitespace-pre-wrap text-base leading-7 text-slate-700">
-              {application.notes || "No notes added yet."}
+              {application.notes ||
+                "No notes added yet."}
             </p>
 
             {!application.notes && (
               <button
                 type="button"
                 onClick={openEdit}
-                className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+                disabled={isMutating || editing}
+                className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
               >
                 Add a note
               </button>
             )}
           </Card>
+
         </div>
 
-        {/* Side column */}
+        {/* Side Column */}
 
         <div className="space-y-6">
+
           <Card title="Details">
             <dl className="-my-3 divide-y divide-slate-100">
+
               <DetailRow label="Company">
                 {application.company}
               </DetailRow>
@@ -1845,7 +2072,8 @@ function ApplicationDetails() {
               </DetailRow>
 
               <DetailRow label="Location">
-                {application.location || "Not specified"}
+                {application.location ||
+                  "Not specified"}
               </DetailRow>
 
               <DetailRow label="Job type">
@@ -1866,11 +2094,13 @@ function ApplicationDetails() {
                   "Not added"
                 )}
               </DetailRow>
+
             </dl>
           </Card>
 
           <Card title="Actions">
             <div className="space-y-3">
+
               {application.jobLink ? (
                 <a
                   href={application.jobLink}
@@ -1889,23 +2119,30 @@ function ApplicationDetails() {
               <button
                 type="button"
                 onClick={handleDelete}
-                disabled={deleting}
+                disabled={isMutating || editing}
                 className="w-full rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
               >
-                {deleting ? "Deleting..." : "Delete application"}
+                {deleting
+                  ? "Deleting..."
+                  : "Delete application"}
               </button>
+
             </div>
           </Card>
+
         </div>
       </div>
 
-      {/* Edit modal */}
+      {/* Edit Application Modal */}
 
       {editing && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !saving) {
+            if (
+              e.target === e.currentTarget &&
+              !saving
+            ) {
               closeModal();
             }
           }}
@@ -1916,6 +2153,9 @@ function ApplicationDetails() {
             aria-labelledby="edit-title"
             className="my-auto w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
           >
+
+            {/* Modal Header */}
+
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
                 <h2
@@ -1926,7 +2166,8 @@ function ApplicationDetails() {
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
-                  Update the details for this application.
+                  Update the details for this
+                  application.
                 </p>
               </div>
 
@@ -1941,6 +2182,8 @@ function ApplicationDetails() {
               </button>
             </div>
 
+            {/* Form Error */}
+
             {formError && (
               <div
                 role="alert"
@@ -1950,11 +2193,21 @@ function ApplicationDetails() {
               </div>
             )}
 
-            <form onSubmit={handleUpdate} className="space-y-6">
+            {/* Edit Form */}
+
+            <form
+              onSubmit={handleUpdate}
+              className="space-y-6"
+            >
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
+                {/* Company Name */}
+
                 <div>
-                  <label htmlFor="company" className={labelClass}>
+                  <label
+                    htmlFor="company"
+                    className={labelClass}
+                  >
                     Company name *
                   </label>
 
@@ -1968,8 +2221,13 @@ function ApplicationDetails() {
                   />
                 </div>
 
+                {/* Company Website */}
+
                 <div>
-                  <label htmlFor="companyWebsite" className={labelClass}>
+                  <label
+                    htmlFor="companyWebsite"
+                    className={labelClass}
+                  >
                     Company website
                   </label>
 
@@ -1983,8 +2241,13 @@ function ApplicationDetails() {
                   />
                 </div>
 
+                {/* Job Role */}
+
                 <div>
-                  <label htmlFor="role" className={labelClass}>
+                  <label
+                    htmlFor="role"
+                    className={labelClass}
+                  >
                     Job role *
                   </label>
 
@@ -1998,8 +2261,13 @@ function ApplicationDetails() {
                   />
                 </div>
 
+                {/* Location */}
+
                 <div>
-                  <label htmlFor="location" className={labelClass}>
+                  <label
+                    htmlFor="location"
+                    className={labelClass}
+                  >
                     Location
                   </label>
 
@@ -2012,8 +2280,13 @@ function ApplicationDetails() {
                   />
                 </div>
 
+                {/* Job Type */}
+
                 <div>
-                  <label htmlFor="jobType" className={labelClass}>
+                  <label
+                    htmlFor="jobType"
+                    className={labelClass}
+                  >
                     Job type
                   </label>
 
@@ -2025,15 +2298,23 @@ function ApplicationDetails() {
                     className={inputClass}
                   >
                     {JOB_TYPES.map((type) => (
-                      <option key={type} value={type}>
+                      <option
+                        key={type}
+                        value={type}
+                      >
                         {type}
                       </option>
                     ))}
                   </select>
                 </div>
 
+                {/* Application Status */}
+
                 <div>
-                  <label htmlFor="status" className={labelClass}>
+                  <label
+                    htmlFor="status"
+                    className={labelClass}
+                  >
                     Status
                   </label>
 
@@ -2044,16 +2325,35 @@ function ApplicationDetails() {
                     onChange={handleChange}
                     className={inputClass}
                   >
+                    {!STATUSES.includes(
+                      formData.status
+                    ) && (
+                      <option
+                        value={formData.status}
+                        disabled
+                      >
+                        Unknown status
+                      </option>
+                    )}
+
                     {STATUSES.map((status) => (
-                      <option key={status} value={status}>
+                      <option
+                        key={status}
+                        value={status}
+                      >
                         {status}
                       </option>
                     ))}
                   </select>
                 </div>
 
+                {/* Applied Date */}
+
                 <div>
-                  <label htmlFor="appliedDate" className={labelClass}>
+                  <label
+                    htmlFor="appliedDate"
+                    className={labelClass}
+                  >
                     Applied date
                   </label>
 
@@ -2067,8 +2367,13 @@ function ApplicationDetails() {
                   />
                 </div>
 
+                {/* Job Posting URL */}
+
                 <div>
-                  <label htmlFor="jobLink" className={labelClass}>
+                  <label
+                    htmlFor="jobLink"
+                    className={labelClass}
+                  >
                     Job posting URL
                   </label>
 
@@ -2083,8 +2388,13 @@ function ApplicationDetails() {
                   />
                 </div>
 
+                {/* Notes */}
+
                 <div className="sm:col-span-2">
-                  <label htmlFor="notes" className={labelClass}>
+                  <label
+                    htmlFor="notes"
+                    className={labelClass}
+                  >
                     Notes
                   </label>
 
@@ -2097,9 +2407,13 @@ function ApplicationDetails() {
                     className={inputClass}
                   />
                 </div>
+
               </div>
 
+              {/* Form Actions */}
+
               <div className="flex flex-col-reverse justify-end gap-3 border-t border-slate-100 pt-6 sm:flex-row">
+
                 <button
                   type="button"
                   onClick={closeModal}
@@ -2111,13 +2425,17 @@ function ApplicationDetails() {
 
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={isMutating}
                   className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {saving ? "Saving..." : "Save changes"}
+                  {saving
+                    ? "Saving..."
+                    : "Save changes"}
                 </button>
+
               </div>
             </form>
+
           </div>
         </div>
       )}

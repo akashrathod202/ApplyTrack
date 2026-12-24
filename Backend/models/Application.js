@@ -35,7 +35,7 @@ const applicationSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["Applied", "Interview", "Offered", "Rejected"],
+      enum: ["Applied","Assessment", "Interview", "Offered", "Rejected"],
       default: "Applied",
     },
 

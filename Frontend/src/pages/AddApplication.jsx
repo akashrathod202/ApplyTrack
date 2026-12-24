@@ -13,6 +13,14 @@ const STATUSES = [
     badge: "bg-indigo-50 text-indigo-700 ring-indigo-200",
     selected: "peer-checked:border-indigo-500 peer-checked:bg-indigo-50",
   },
+
+  {
+    value: "Assessment",
+    dot: "bg-orange-500",
+    badge: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+    selected: "peer-checked:border-indigo-500 peer-checked:bg-indigo-50",
+  },
+
   {
     value: "Interview",
     dot: "bg-amber-500",

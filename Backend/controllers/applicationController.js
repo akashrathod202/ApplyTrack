@@ -96,6 +96,7 @@ const getApplications = async (req, res) => {
     if (status) {
       const validStatuses = [
         "Applied",
+        "Assessment",
         "Interview",
         "Offered",
         "Rejected",
@@ -250,44 +251,7 @@ const deleteApplication = async (req, res) => {
   }
 };
 
-// DASHBOARD STATISTICS
-// const getDashboardStats = async (req, res) => {
-//   try {
-//     const result = await Application.aggregate([
-//       {
-//         $match: {
-//           userId: new mongoose.Types.ObjectId(req.user.userId),
-//         },
-//       },
-//       {
-//         $group: {
-//           _id: "$status",
-//           count: { $sum: 1 },
-//         },
-//       },
-//     ]);
 
-//     const stats = {
-//       total: 0,
-//       Applied: 0,
-//       Interview: 0,
-//       Offered: 0,
-//       Rejected: 0,
-//     };
-
-//     result.forEach((item) => {
-//       stats[item._id] = item.count;
-//       stats.total += item.count;
-//     });
-
-//     return res.status(200).json({
-//       success: true,
-//       data: stats,
-//     });
-//   } catch (error) {
-//     return handleError(res, error);
-//   }
-// };
 
 
 
@@ -360,11 +324,11 @@ const getDashboardStats = async (req, res) => {
     const stats = {
       total: analytics.totalCount[0]?.total || 0,
       Applied: 0,
+      Assessment: 0,
       Interview: 0,
       Offered: 0,
       Rejected: 0,
     };
-
     analytics.statusCounts.forEach((item) => {
       if (Object.prototype.hasOwnProperty.call(stats, item._id)) {
         stats[item._id] = item.count;
@@ -416,6 +380,7 @@ const getDashboardStats = async (req, res) => {
     // Prepare status distribution for charts.
     const statusDistribution = [
       { status: "Applied", count: stats.Applied },
+      { status: "Assessment", count: stats.Assessment },
       { status: "Interview", count: stats.Interview },
       { status: "Offered", count: stats.Offered },
       { status: "Rejected", count: stats.Rejected },
