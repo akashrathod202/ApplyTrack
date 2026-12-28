@@ -1,0 +1,34 @@
+services:
+  applytrack-frontend:
+    build: ./Frontend
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      - applytrack-backend
+
+  applytrack-backend:
+    build: ./Backend
+    ports:
+      - "127.0.0.1:5001:5000"
+    env_file:
+      - .env.docker
+    environment:
+      MONGO_URI: mongodb://applytrack-mongodb:27017/applytrack_dev
+    depends_on:
+      applytrack-mongodb:
+        condition: service_healthy
+
+  applytrack-mongodb:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mongo-data:
+    external: true
+    name: applytrack-dev-data
