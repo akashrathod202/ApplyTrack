@@ -1,0 +1,14 @@
+name: ApplyTrack CI
+
+on:
+  push:
+    branches:
+      - feature/ci-cd
+
+jobs:
+  first-job:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Print welcome message
+        run: echo "ApplyTrack CI pipeline started"
