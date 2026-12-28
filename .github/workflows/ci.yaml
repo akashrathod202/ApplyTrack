@@ -1,4 +1,4 @@
- name: ApplyTrack CI
+name: ApplyTrack CI
 
 on:
   push:
